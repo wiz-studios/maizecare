@@ -39,9 +39,9 @@ function friendlyAuthError(error: unknown) {
 }
 
 const roleSummaries: Record<UserRole, string> = {
-  FARMER: 'Track crops, sell maize, request machines, and manage farm profit.',
-  CUSTOMER: 'Find active maize listings and contact farmers directly.',
-  ADMIN: 'Manage guides, machinery, requests, and farmer support.',
+  FARMER: 'Farm operations',
+  CUSTOMER: 'Buy maize',
+  ADMIN: 'Manage platform',
 }
 
 export function AuthPage() {
@@ -59,15 +59,16 @@ export function AuthPage() {
   } = useForm<AuthForm>({
     resolver: zodResolver(schema),
     defaultValues: {
-      fullName: 'Demo Farmer',
-      email: 'farmer@maizecare.test',
-      password: 'password123',
-      phone: '+254700000000',
+      fullName: '',
+      email: '',
+      password: '',
+      phone: '',
       county: 'Kericho',
       role: 'FARMER',
     },
   })
   const selectedRole = useWatch({ control, name: 'role' })
+  const isRateLimitError = formError.toLowerCase().includes('limited new signup emails')
 
   if (profile) {
     return <Navigate to="/app" replace />
@@ -95,9 +96,9 @@ export function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f5ec] text-stone-950">
-      <section className="grid min-h-screen lg:grid-cols-[minmax(420px,0.92fr)_minmax(560px,1.08fr)]">
-        <div className="relative hidden overflow-hidden bg-[#0d4f29] px-10 py-10 text-white lg:flex lg:flex-col">
+    <div className="min-h-screen bg-[#f4f5ec] text-stone-950 lg:h-screen lg:overflow-hidden">
+      <section className="grid min-h-screen lg:h-screen lg:grid-cols-[minmax(380px,0.82fr)_minmax(600px,1.18fr)]">
+        <div className="relative hidden overflow-hidden bg-[#0d4f29] px-10 py-9 text-white lg:flex lg:flex-col">
           <div className="absolute inset-x-0 bottom-0 h-72 bg-[radial-gradient(circle_at_20%_100%,rgba(255,255,255,0.18),transparent_35%),linear-gradient(180deg,transparent,#07381d)]" />
           <div className="relative z-10 flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-lg bg-white/12">
@@ -109,14 +110,14 @@ export function AuthPage() {
             </div>
           </div>
 
-          <div className="relative z-10 my-auto max-w-xl py-16">
+          <div className="relative z-10 my-auto max-w-xl py-10">
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-200">Maize production support</p>
-            <h1 className="mt-5 text-5xl font-bold leading-tight">Manage the season from field decisions to market sales.</h1>
-            <p className="mt-5 text-lg leading-8 text-green-50">
+            <h1 className="mt-5 text-4xl font-bold leading-tight xl:text-5xl">Manage the season from field decisions to market sales.</h1>
+            <p className="mt-5 text-base leading-7 text-green-50">
               Disease guidance, produce listings, machinery requests, profit tracking, tasks, and admin support in one
               mobile-ready web app.
             </p>
-            <div className="mt-8 grid gap-3">
+            <div className="mt-7 grid gap-3">
               {[
                 ['Live Supabase backend', ShieldCheck],
                 ['Farmer, customer, and admin roles', Leaf],
@@ -131,19 +132,19 @@ export function AuthPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
-          <div className="w-full max-w-[640px]">
-            <div className="mb-7 lg:hidden">
+        <div className="flex items-start justify-center overflow-y-auto px-4 py-5 sm:px-6 lg:h-screen lg:items-center lg:px-10">
+          <div className="w-full max-w-[620px]">
+            <div className="mb-4 lg:hidden">
               <p className="text-2xl font-bold text-green-900">Maize Care</p>
               <p className="mt-1 text-sm text-stone-600">Farmer operations platform</p>
             </div>
 
-            <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_24px_80px_rgba(28,36,28,0.10)] sm:p-6">
+            <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_24px_80px_rgba(28,36,28,0.10)] sm:p-5">
               <div className="grid grid-cols-2 rounded-lg bg-stone-100 p-1">
                 {(['login', 'register'] as const).map((item) => (
                   <button
                     key={item}
-                    className={`rounded-md px-3 py-3 text-sm font-semibold capitalize transition ${
+                    className={`rounded-md px-3 py-2.5 text-sm font-semibold capitalize transition ${
                       mode === item ? 'bg-white text-green-900 shadow-sm' : 'text-stone-500 hover:text-stone-800'
                     }`}
                     onClick={() => {
@@ -158,11 +159,11 @@ export function AuthPage() {
                 ))}
               </div>
 
-              <div className="mt-7">
+              <div className="mt-5">
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-800">
                   {mode === 'login' ? 'Secure access' : 'New workspace'}
                 </p>
-                <h2 className="mt-2 text-3xl font-bold text-stone-950">
+                <h2 className="mt-1.5 text-2xl font-bold text-stone-950">
                   {mode === 'login' ? 'Welcome back' : 'Create your account'}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-stone-600">
@@ -186,11 +187,11 @@ export function AuthPage() {
                 </div>
               ) : null}
 
-              <form className="mt-6 grid gap-4" onSubmit={handleSubmit(onSubmit)}>
+              <form className="mt-5 grid gap-3.5" onSubmit={handleSubmit(onSubmit)}>
                 {mode === 'register' ? (
                   <label className="grid gap-1.5">
                     <span className="mc-label">Full name</span>
-                    <input className="mc-input h-12" {...register('fullName')} />
+                    <input className="mc-input h-11" autoComplete="name" {...register('fullName')} />
                     {errors.fullName ? <span className="text-xs text-red-700">{errors.fullName.message}</span> : null}
                   </label>
                 ) : null}
@@ -198,12 +199,12 @@ export function AuthPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <label className="grid gap-1.5">
                     <span className="mc-label">Email</span>
-                    <input className="mc-input h-12" type="email" autoComplete="email" {...register('email')} />
+                    <input className="mc-input h-11" type="email" autoComplete="email" placeholder="you@example.com" {...register('email')} />
                     {errors.email ? <span className="text-xs text-red-700">{errors.email.message}</span> : null}
                   </label>
                   <label className="grid gap-1.5">
                     <span className="mc-label">Password</span>
-                    <input className="mc-input h-12" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} {...register('password')} />
+                    <input className="mc-input h-11" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="Minimum 6 characters" {...register('password')} />
                     {errors.password ? <span className="text-xs text-red-700">{errors.password.message}</span> : null}
                   </label>
                 </div>
@@ -215,7 +216,7 @@ export function AuthPage() {
                       <button
                         key={value}
                         type="button"
-                        className={`rounded-lg border p-3 text-left transition ${
+                        className={`rounded-lg border px-3 py-2.5 text-left transition ${
                           selectedRole === value
                             ? 'border-green-700 bg-green-50 text-green-950'
                             : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
@@ -223,7 +224,7 @@ export function AuthPage() {
                         onClick={() => setValue('role', value, { shouldValidate: true })}
                       >
                         <span className="text-sm font-bold">{label}</span>
-                        <span className="mt-1 block text-xs leading-5 text-stone-500">{roleSummaries[value]}</span>
+                        <span className="block text-xs text-stone-500">{roleSummaries[value]}</span>
                       </button>
                     ))}
                   </div>
@@ -232,7 +233,7 @@ export function AuthPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <label className="grid gap-1.5">
                     <span className="mc-label">County</span>
-                    <select className="mc-input h-12" {...register('county')}>
+                    <select className="mc-input h-11" {...register('county')}>
                       {counties.map((county) => (
                         <option key={county}>{county}</option>
                       ))}
@@ -240,18 +241,32 @@ export function AuthPage() {
                   </label>
                   <label className="grid gap-1.5">
                     <span className="mc-label">Phone</span>
-                    <input className="mc-input h-12" autoComplete="tel" {...register('phone')} />
+                    <input className="mc-input h-11" autoComplete="tel" placeholder="+254..." {...register('phone')} />
                   </label>
                 </div>
 
                 {formError ? (
                   <div className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                     <AlertCircle className="mt-0.5 shrink-0" size={18} />
-                    <p>{formError}</p>
+                    <div>
+                      <p>{formError}</p>
+                      {isRateLimitError ? (
+                        <button
+                          type="button"
+                          className="mt-2 text-sm font-bold text-red-900 underline underline-offset-4"
+                          onClick={() => {
+                            setMode('login')
+                            setFormError('')
+                          }}
+                        >
+                          Switch to login
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 ) : null}
 
-                <button className="mc-button mc-button-primary h-12 w-full text-base" disabled={isLoading}>
+                <button className="mc-button mc-button-primary h-11 w-full text-base" disabled={isLoading}>
                   {isLoading ? 'Please wait...' : mode === 'login' ? 'Login' : 'Create account'}
                   {!isLoading ? <ArrowRight size={18} /> : null}
                 </button>
