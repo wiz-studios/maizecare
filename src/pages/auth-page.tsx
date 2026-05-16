@@ -24,7 +24,7 @@ function friendlyAuthError(error: unknown) {
   const lower = message.toLowerCase()
 
   if (lower.includes('rate limit')) {
-    return 'Supabase has temporarily limited new signup emails for this project. If you already created the account, switch to Login. Otherwise wait a few minutes before trying again.'
+    return 'Too many signup attempts. Try logging in, or wait a few minutes before creating another account.'
   }
 
   if (lower.includes('invalid login') || lower.includes('invalid credentials')) {
@@ -68,7 +68,7 @@ export function AuthPage() {
     },
   })
   const selectedRole = useWatch({ control, name: 'role' })
-  const isRateLimitError = formError.toLowerCase().includes('limited new signup emails')
+  const isRateLimitError = formError.toLowerCase().includes('too many signup attempts')
 
   if (profile) {
     return <Navigate to="/app" replace />
@@ -246,20 +246,20 @@ export function AuthPage() {
                 </div>
 
                 {formError ? (
-                  <div className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
                     <AlertCircle className="mt-0.5 shrink-0" size={18} />
                     <div>
-                      <p>{formError}</p>
+                      <p className="font-medium">{formError}</p>
                       {isRateLimitError ? (
                         <button
                           type="button"
-                          className="mt-2 text-sm font-bold text-red-900 underline underline-offset-4"
+                          className="mt-2 rounded-md bg-amber-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-amber-950"
                           onClick={() => {
                             setMode('login')
                             setFormError('')
                           }}
                         >
-                          Switch to login
+                          Go to login
                         </button>
                       ) : null}
                     </div>
