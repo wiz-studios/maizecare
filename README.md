@@ -40,6 +40,10 @@ Next:
 - Add realtime chat subscriptions through Supabase Realtime.
 - Add end-to-end tests and prepare production deployment.
 
+Immediate patch after the first schema run:
+
+- Run `supabase/patches/001_auth_profile_trigger.sql` in Supabase SQL Editor if the main schema was already applied before this file existed. It creates profile rows automatically after new Supabase Auth signups.
+
 ## Local Development
 
 ```bash

@@ -17,7 +17,7 @@ type AuthContextValue = {
   isLoading: boolean
   isDemoMode: boolean
   signIn: (email: string, password: string, role: UserRole) => Promise<void>
-  signUp: (input: SignUpInput) => Promise<void>
+  signUp: (input: SignUpInput) => Promise<'SIGNED_IN' | 'CONFIRM_EMAIL'>
   signOut: () => Promise<void>
 }
 
@@ -124,48 +124,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signUp = useCallback(
-    async (input: SignUpInput) => {
+    async (input: SignUpInput): Promise<'SIGNED_IN' | 'CONFIRM_EMAIL'> => {
       setIsLoading(true)
       try {
         if (!isSupabaseConfigured || !supabase) {
           const nextProfile = demoProfile(input.email, input.role, input.fullName)
           localStorage.setItem(demoProfileKey, JSON.stringify(nextProfile))
           setProfile(nextProfile)
-          return
+          return 'SIGNED_IN'
         }
 
         const { data, error } = await supabase.auth.signUp({
           email: input.email,
           password: input.password,
+          options: {
+            data: {
+              full_name: input.fullName,
+              phone: input.phone,
+              county: input.county,
+              role: input.role,
+            },
+          },
         })
         if (error) throw error
 
-        const userId = data.user?.id
-        if (!userId) throw new Error('Supabase did not return a user id.')
+        if (!data.session) {
+          return 'CONFIRM_EMAIL'
+        }
 
-        const { error: profileError } = await supabase.from('profiles').insert({
-          id: userId,
-          full_name: input.fullName,
-          email: input.email,
-          phone: input.phone,
-          county: input.county,
-          role: input.role,
-        })
-        if (profileError) throw profileError
-
-        setProfile({
-          id: userId,
-          fullName: input.fullName,
-          email: input.email,
-          phone: input.phone,
-          county: input.county,
-          role: input.role,
-        })
+        setSession(data.session)
+        setProfile((await loadProfile(data.session)) ?? demoProfile(input.email, input.role, input.fullName))
+        return 'SIGNED_IN'
       } finally {
         setIsLoading(false)
       }
     },
-    [],
+    [loadProfile],
   )
 
   const signOut = useCallback(async () => {
