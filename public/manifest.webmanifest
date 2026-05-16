@@ -1,0 +1,16 @@
+{
+  "name": "Maize Care",
+  "short_name": "Maize Care",
+  "description": "A web platform for maize farming support, produce markets, machinery, profit tracking, tasks, and chat.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7ef",
+  "theme_color": "#166534",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
