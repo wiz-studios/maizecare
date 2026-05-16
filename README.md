@@ -30,14 +30,15 @@ Completed:
 - Phase 8: Admin-farmer support chat data model and demo chat UI.
 - Phase 9: Supabase SQL schema, indexes, and Row Level Security policies.
 - Phase 10: PWA manifest and service worker basics.
+- Phase 11: Supabase credentials added locally.
+- Phase 12: `maizecare` schema SQL applied in Supabase.
 
 Next:
 
-- Add real Supabase credentials in `.env`.
-- Run `supabase/schema.sql` in Supabase SQL editor.
-- Replace demo localStorage persistence with live Supabase CRUD calls module by module.
-- Add image upload UI for guide, produce, and machinery photos.
-- Add end-to-end tests and production deployment.
+- Replace demo/localStorage persistence with live Supabase CRUD calls, starting with profiles and disease guides.
+- Add Supabase Storage image upload UI for guide, produce, and machinery photos.
+- Add realtime chat subscriptions through Supabase Realtime.
+- Add end-to-end tests and prepare production deployment.
 
 ## Local Development
 
@@ -54,7 +55,7 @@ http://127.0.0.1:5173
 
 ## Supabase Setup
 
-Copy `.env.example` to `.env` and fill in:
+Copy `.env.example` to `.env.local` and fill in:
 
 ```text
 VITE_SUPABASE_URL=...
@@ -62,7 +63,7 @@ VITE_SUPABASE_ANON_KEY=...
 VITE_SUPABASE_SCHEMA=maizecare
 ```
 
-Without these values, the app runs in demo mode so UI and routing work while the backend is being prepared.
+With these values present, the app can use the Supabase project. Without them, it falls back to demo mode so UI and routing still work locally.
 
 ## Database
 
@@ -92,7 +93,7 @@ The script creates and uses a dedicated schema named:
 maizecare
 ```
 
-In Supabase, after running the SQL, also expose the schema for the API:
+In Supabase, after running the SQL, expose the schema for the API:
 
 1. Go to Project Settings.
 2. Open API.
