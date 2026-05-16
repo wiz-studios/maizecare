@@ -1,5 +1,5 @@
 import { Plus, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { diseaseGuides } from '../data/mock'
 import { useLocalStorageState } from '../hooks/use-local-storage'
 import { useAuth } from '../state/auth'
@@ -21,6 +21,17 @@ export function DiseaseLibraryPage() {
   const [type, setType] = useState<'ALL' | 'PEST' | 'DISEASE'>('ALL')
   const [form, setForm] = useState(emptyGuide)
   const { profile } = useAuth()
+
+  useEffect(() => {
+    const existingIds = new Set(guides.map((guide) => guide.id))
+    const missingDefaults = diseaseGuides.filter((guide) => !existingIds.has(guide.id))
+    if (missingDefaults.length > 0) {
+      setGuides([...guides, ...missingDefaults])
+    }
+  }, [guides, setGuides])
+
+  const pestCount = guides.filter((guide) => guide.type === 'PEST').length
+  const diseaseCount = guides.filter((guide) => guide.type === 'DISEASE').length
 
   const filtered = useMemo(
     () =>
@@ -45,12 +56,16 @@ export function DiseaseLibraryPage() {
       <section className="mc-card p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-800">Phase 3 preview</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-800">Field diagnosis library</p>
             <h1 className="mt-2 text-3xl font-bold text-stone-950">Pests and diseases library</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
-              Starter content from the original project scope. Admin CRUD and Supabase storage images come in the next
-              implementation phase.
+              Browse common maize threats by symptoms, growth stage, prevention, and control guidance.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+              <span className="rounded-full bg-green-100 px-3 py-1 text-green-900">{guides.length} total guides</span>
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">{pestCount} pests</span>
+              <span className="rounded-full bg-sky-100 px-3 py-1 text-sky-900">{diseaseCount} diseases</span>
+            </div>
           </div>
           {profile?.role === 'ADMIN' ? <button className="mc-button mc-button-primary" onClick={addGuide}><Plus size={16} /> Save guide</button> : null}
         </div>

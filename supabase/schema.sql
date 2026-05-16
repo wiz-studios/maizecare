@@ -26,6 +26,7 @@ create table maizecare.disease_guides (
   id uuid primary key default gen_random_uuid(),
   title text not null,
   type maizecare.guide_type not null,
+  severity text not null default 'Medium',
   affected_stage text not null,
   symptoms text not null,
   causes text,
