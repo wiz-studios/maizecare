@@ -3,8 +3,11 @@ import type {
   ChatThread,
   DashboardMetric,
   DiseaseGuide,
+  FarmRecord,
   FarmTask,
   FarmTransaction,
+  MarketMessage,
+  MarketRequest,
   MachineryListing,
   MachineryRequest,
   ProduceListing,
@@ -345,6 +348,26 @@ export const farmTasks: FarmTask[] = [
     createdAt: new Date().toISOString(),
   },
 ]
+
+export const farmRecords: FarmRecord[] = [
+  {
+    id: 'farm-record-1',
+    farmerId: 'demo-farmer',
+    farmName: 'Kipkelion maize block',
+    farmSizeAcres: 3.5,
+    plantingDate: '2026-04-10',
+    fertilizerDate: '2026-05-02',
+    pesticideDate: '2026-05-15',
+    expectedHarvestDate: '2026-09-10',
+    season: '2026 Long rains',
+    notes: 'H614D maize, moderate rainfall, scout weekly for fall armyworm.',
+    createdAt: new Date().toISOString(),
+  },
+]
+
+export const marketRequests: MarketRequest[] = []
+
+export const marketMessages: MarketMessage[] = []
 
 export const chatThreads: ChatThread[] = [
   {

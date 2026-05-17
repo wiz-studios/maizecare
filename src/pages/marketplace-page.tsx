@@ -1,9 +1,9 @@
-import { Phone, Plus, Search } from 'lucide-react'
+import { MessageCircle, Phone, Plus, Search, Send } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { counties, produceListings as initialListings } from '../data/mock'
+import { counties, marketMessages as initialMessages, marketRequests as initialRequests, produceListings as initialListings } from '../data/mock'
 import { useLocalStorageState } from '../hooks/use-local-storage'
 import { useAuth } from '../state/auth'
-import type { ProduceListing } from '../types'
+import type { MarketMessage, MarketRequest, ProduceListing } from '../types'
 
 type ProduceForm = Pick<
   ProduceListing,
@@ -24,9 +24,13 @@ const emptyForm: ProduceForm = {
 export function MarketplacePage() {
   const { profile } = useAuth()
   const [listings, setListings] = useLocalStorageState<ProduceListing[]>('maize-care-produce', initialListings)
+  const [requests, setRequests] = useLocalStorageState<MarketRequest[]>('maize-care-market-requests', initialRequests)
+  const [messages, setMessages] = useLocalStorageState<MarketMessage[]>('maize-care-market-messages', initialMessages)
   const [query, setQuery] = useState('')
   const [county, setCounty] = useState('ALL')
   const [form, setForm] = useState<ProduceForm>(emptyForm)
+  const [requestDrafts, setRequestDrafts] = useState<Record<string, { quantityKg: number; offeredPricePerKg: number; message: string }>>({})
+  const [messageDrafts, setMessageDrafts] = useState<Record<string, string>>({})
 
   const filtered = useMemo(
     () =>
@@ -62,6 +66,54 @@ export function MarketplacePage() {
     setListings([listing, ...listings])
     setForm(emptyForm)
   }
+
+  function createRequest(listing: ProduceListing) {
+    if (!profile) return
+    const draft = requestDrafts[listing.id]
+    if (!draft?.quantityKg || !draft.offeredPricePerKg) return
+    setRequests([
+      {
+        id: crypto.randomUUID(),
+        listingId: listing.id,
+        listingTitle: listing.maizeVariety,
+        buyerId: profile.id,
+        buyerName: profile.fullName,
+        farmerId: listing.farmerId,
+        farmerName: listing.farmerName,
+        quantityKg: Number(draft.quantityKg),
+        offeredPricePerKg: Number(draft.offeredPricePerKg),
+        message: draft.message,
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+      },
+      ...requests,
+    ])
+    setRequestDrafts({ ...requestDrafts, [listing.id]: { quantityKg: 0, offeredPricePerKg: 0, message: '' } })
+  }
+
+  function updateRequest(id: string, status: MarketRequest['status']) {
+    setRequests(requests.map((request) => (request.id === id ? { ...request, status } : request)))
+  }
+
+  function sendMarketMessage(request: MarketRequest) {
+    if (!profile || !messageDrafts[request.id]?.trim()) return
+    setMessages([
+      ...messages,
+      {
+        id: crypto.randomUUID(),
+        requestId: request.id,
+        senderId: profile.id,
+        senderName: profile.fullName,
+        message: messageDrafts[request.id].trim(),
+        createdAt: new Date().toISOString(),
+      },
+    ])
+    setMessageDrafts({ ...messageDrafts, [request.id]: '' })
+  }
+
+  const visibleRequests = requests.filter(
+    (request) => request.buyerId === profile?.id || request.farmerId === profile?.id || profile?.role === 'ADMIN',
+  )
 
   return (
     <div className="grid gap-5">
@@ -128,11 +180,64 @@ export function MarketplacePage() {
               <p><span className="font-semibold">Moisture:</span> {listing.moistureLevel}</p>
             </div>
             <p className="mt-3 text-sm leading-6 text-stone-600">{listing.description}</p>
-            <a className="mc-button mc-button-secondary mt-4 w-full" href={`tel:${listing.farmerPhone}`}>
-              <Phone size={16} /> Contact {listing.farmerName}
-            </a>
+            <div className="mt-4 grid gap-2">
+              <a className="mc-button mc-button-secondary w-full" href={`tel:${listing.farmerPhone}`}>
+                <Phone size={16} /> Call {listing.farmerName}
+              </a>
+              {profile?.role === 'CUSTOMER' ? (
+                <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <input className="mc-input" type="number" placeholder="Quantity kg" value={requestDrafts[listing.id]?.quantityKg || ''} onChange={(e) => setRequestDrafts({ ...requestDrafts, [listing.id]: { ...requestDrafts[listing.id], quantityKg: Number(e.target.value) } })} />
+                    <input className="mc-input" type="number" placeholder="Offer per kg" value={requestDrafts[listing.id]?.offeredPricePerKg || ''} onChange={(e) => setRequestDrafts({ ...requestDrafts, [listing.id]: { ...requestDrafts[listing.id], offeredPricePerKg: Number(e.target.value) } })} />
+                  </div>
+                  <textarea className="mc-input mt-2" placeholder="Message to farmer" value={requestDrafts[listing.id]?.message || ''} onChange={(e) => setRequestDrafts({ ...requestDrafts, [listing.id]: { ...requestDrafts[listing.id], message: e.target.value } })} />
+                  <button className="mc-button mc-button-primary mt-2 w-full" onClick={() => createRequest(listing)}><Send size={16} /> Send request</button>
+                </div>
+              ) : null}
+            </div>
           </article>
         ))}
+      </section>
+
+      <section className="mc-card p-5">
+        <div className="flex items-center gap-2">
+          <MessageCircle className="text-green-800" size={20} />
+          <h2 className="text-lg font-bold text-stone-950">Market requests and chat</h2>
+        </div>
+        <div className="mt-4 grid gap-4">
+          {visibleRequests.length > 0 ? visibleRequests.map((request) => (
+            <div key={request.id} className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+              <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="font-bold text-stone-950">{request.listingTitle}</p>
+                  <p className="text-sm text-stone-600">{request.quantityKg.toLocaleString()} kg at KSh {request.offeredPricePerKg}/kg</p>
+                  <p className="text-sm text-stone-500">Buyer: {request.buyerName} - Farmer: {request.farmerName}</p>
+                </div>
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-green-900">{request.status}</span>
+              </div>
+              {request.message ? <p className="mt-3 rounded-md bg-white p-3 text-sm text-stone-700">{request.message}</p> : null}
+              {profile?.id === request.farmerId ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button className="mc-button mc-button-secondary py-2" onClick={() => updateRequest(request.id, 'ACCEPTED')}>Accept</button>
+                  <button className="mc-button mc-button-secondary py-2" onClick={() => updateRequest(request.id, 'REJECTED')}>Reject</button>
+                  <button className="mc-button mc-button-secondary py-2" onClick={() => updateRequest(request.id, 'COMPLETED')}>Complete</button>
+                </div>
+              ) : null}
+              <div className="mt-4 grid gap-2">
+                {messages.filter((message) => message.requestId === request.id).map((message) => (
+                  <div key={message.id} className="rounded-md bg-white p-3 text-sm">
+                    <p className="font-semibold text-stone-900">{message.senderName}</p>
+                    <p className="mt-1 text-stone-600">{message.message}</p>
+                  </div>
+                ))}
+                <div className="flex gap-2">
+                  <input className="mc-input" placeholder="Write a message" value={messageDrafts[request.id] || ''} onChange={(e) => setMessageDrafts({ ...messageDrafts, [request.id]: e.target.value })} />
+                  <button className="mc-button mc-button-primary" onClick={() => sendMarketMessage(request)}><Send size={16} /> Send</button>
+                </div>
+              </div>
+            </div>
+          )) : <p className="text-sm text-stone-600">No market requests yet.</p>}
+        </div>
       </section>
     </div>
   )

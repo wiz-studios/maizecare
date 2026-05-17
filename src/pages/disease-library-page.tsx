@@ -1,4 +1,4 @@
-import { Plus, Search } from 'lucide-react'
+import { ImageUp, Plus, Search, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { diseaseGuides } from '../data/mock'
 import { useLocalStorageState } from '../hooks/use-local-storage'
@@ -20,6 +20,12 @@ export function DiseaseLibraryPage() {
   const [query, setQuery] = useState('')
   const [type, setType] = useState<'ALL' | 'PEST' | 'DISEASE'>('ALL')
   const [form, setForm] = useState(emptyGuide)
+  const [diagnosis, setDiagnosis] = useState({
+    imagePreviewUrl: '',
+    symptoms: [] as string[],
+    growthStage: 'Vegetative',
+    notes: '',
+  })
   const { profile } = useAuth()
 
   useEffect(() => {
@@ -49,6 +55,36 @@ export function DiseaseLibraryPage() {
     if (!form.title || !form.symptoms || profile?.role !== 'ADMIN') return
     setGuides([{ id: crypto.randomUUID(), ...form }, ...guides])
     setForm(emptyGuide)
+  }
+
+  const symptomOptions = ['Leaf holes', 'Yellow streaking', 'Grey lesions', 'Wilting', 'Moldy kernels', 'Weak stalks', 'Dead hearts', 'Storage holes']
+  const diagnosisMatches = useMemo(() => {
+    const selectedText = `${diagnosis.symptoms.join(' ')} ${diagnosis.growthStage} ${diagnosis.notes}`.toLowerCase()
+    if (!selectedText.trim()) return []
+    return guides
+      .map((guide) => {
+        const haystack = `${guide.title} ${guide.affectedStage} ${guide.symptoms}`.toLowerCase()
+        const score = diagnosis.symptoms.reduce((sum, symptom) => sum + (haystack.includes(symptom.toLowerCase().split(' ')[0]) ? 2 : 0), 0) + (haystack.includes(diagnosis.growthStage.toLowerCase()) ? 1 : 0)
+        return { guide, score }
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((item) => item.guide)
+  }, [diagnosis, guides])
+
+  function toggleSymptom(symptom: string) {
+    setDiagnosis((current) => ({
+      ...current,
+      symptoms: current.symptoms.includes(symptom)
+        ? current.symptoms.filter((item) => item !== symptom)
+        : [...current.symptoms, symptom],
+    }))
+  }
+
+  function handleImage(file?: File) {
+    if (!file) return
+    setDiagnosis({ ...diagnosis, imagePreviewUrl: URL.createObjectURL(file) })
   }
 
   return (
@@ -106,6 +142,75 @@ export function DiseaseLibraryPage() {
             <textarea className="mc-input md:col-span-3" placeholder="Symptoms" value={form.symptoms} onChange={(e) => setForm({ ...form, symptoms: e.target.value })} />
             <textarea className="mc-input md:col-span-3" placeholder="Prevention" value={form.prevention} onChange={(e) => setForm({ ...form, prevention: e.target.value })} />
             <textarea className="mc-input md:col-span-3" placeholder="Control measures" value={form.controlMeasures} onChange={(e) => setForm({ ...form, controlMeasures: e.target.value })} />
+          </div>
+        </section>
+      ) : null}
+
+      {profile?.role === 'FARMER' ? (
+        <section className="mc-card p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-800">Photo diagnosis assistant</p>
+              <h2 className="mt-2 text-2xl font-bold text-stone-950">Upload symptoms and get likely matches</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                This is a rule-based first version. It uses the selected symptoms and growth stage to suggest likely pests or diseases.
+              </p>
+            </div>
+            <label className="mc-button mc-button-secondary cursor-pointer">
+              <ImageUp size={16} /> Upload photo
+              <input className="hidden" type="file" accept="image/*" onChange={(event) => handleImage(event.target.files?.[0])} />
+            </label>
+          </div>
+
+          <div className="mt-5 grid gap-4 xl:grid-cols-[260px_1fr_0.9fr]">
+            <div className="grid min-h-48 place-items-center rounded-lg border border-dashed border-stone-300 bg-stone-50">
+              {diagnosis.imagePreviewUrl ? (
+                <img className="h-full max-h-64 w-full rounded-lg object-cover" src={diagnosis.imagePreviewUrl} alt="Uploaded maize symptom" />
+              ) : (
+                <div className="px-5 text-center text-sm text-stone-500">Upload a leaf, stalk, cob, or grain photo</div>
+              )}
+            </div>
+            <div>
+              <label className="grid gap-1.5">
+                <span className="mc-label">Growth stage</span>
+                <select className="mc-input" value={diagnosis.growthStage} onChange={(event) => setDiagnosis({ ...diagnosis, growthStage: event.target.value })}>
+                  {['Seedling', 'Vegetative', 'Tasseling', 'Silking', 'Grain filling', 'Maturity', 'Storage'].map((stage) => (
+                    <option key={stage}>{stage}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="mt-4">
+                <span className="mc-label">Visible symptoms</span>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {symptomOptions.map((symptom) => (
+                    <button
+                      key={symptom}
+                      type="button"
+                      className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${diagnosis.symptoms.includes(symptom) ? 'border-green-700 bg-green-50 text-green-900' : 'border-stone-200 bg-white text-stone-600'}`}
+                      onClick={() => toggleSymptom(symptom)}
+                    >
+                      {symptom}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <textarea className="mc-input mt-4" placeholder="Additional notes" value={diagnosis.notes} onChange={(event) => setDiagnosis({ ...diagnosis, notes: event.target.value })} />
+            </div>
+            <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="text-green-800" size={18} />
+                <h3 className="font-bold text-stone-950">Likely matches</h3>
+              </div>
+              <div className="mt-4 grid gap-3">
+                {diagnosisMatches.length > 0 ? diagnosisMatches.map((guide) => (
+                  <div key={guide.id} className="rounded-md bg-white p-3 shadow-sm">
+                    <p className="font-semibold text-stone-950">{guide.title}</p>
+                    <p className="mt-1 text-xs text-stone-500">{guide.type} - {guide.severity} severity</p>
+                    <p className="mt-2 text-sm text-stone-600">{guide.controlMeasures}</p>
+                  </div>
+                )) : <p className="text-sm text-stone-600">Select symptoms to see suggested guides.</p>}
+              </div>
+            </div>
           </div>
         </section>
       ) : null}

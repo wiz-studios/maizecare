@@ -95,6 +95,55 @@ export type FarmTask = {
   createdAt: string
 }
 
+export type FarmRecord = {
+  id: string
+  farmerId: string
+  farmName: string
+  farmSizeAcres: number
+  plantingDate: string
+  fertilizerDate: string
+  pesticideDate: string
+  expectedHarvestDate: string
+  season: string
+  notes: string
+  createdAt: string
+}
+
+export type DiagnosisSubmission = {
+  id: string
+  farmerId: string
+  imagePreviewUrl?: string
+  symptoms: string[]
+  growthStage: string
+  notes: string
+  suggestedGuideIds: string[]
+  createdAt: string
+}
+
+export type MarketRequest = {
+  id: string
+  listingId: string
+  listingTitle: string
+  buyerId: string
+  buyerName: string
+  farmerId: string
+  farmerName: string
+  quantityKg: number
+  offeredPricePerKg: number
+  message: string
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'COMPLETED'
+  createdAt: string
+}
+
+export type MarketMessage = {
+  id: string
+  requestId: string
+  senderId: string
+  senderName: string
+  message: string
+  createdAt: string
+}
+
 export type ChatThread = {
   id: string
   farmerId: string
